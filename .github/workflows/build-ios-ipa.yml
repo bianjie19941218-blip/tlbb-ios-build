@@ -2,15 +2,6 @@ name: Build iOS Unsigned IPA (经典永恒 3.72.194)
 
 on:
   workflow_dispatch:
-    inputs:
-      xcode_zip_url:
-        description: 'Xcode 轻壳工程压缩包下载地址'
-        required: true
-        default: 'http://43.248.141.176:8080/tlbb372/ios-xcode-v194.bin'
-      ipa_name:
-        description: '输出 IPA 文件名（不含后缀）'
-        required: true
-        default: 'jingdianyongheng-3.72.194-unsigned'
   push:
     branches: [ main, master ]
 
@@ -20,13 +11,17 @@ jobs:
     timeout-minutes: 60
 
     steps:
-      - name: Download & Extract Exported Unity Xcode Project
-        env:
-          ZIP_URL: ${{ inputs.xcode_zip_url || 'http://43.248.141.176:8080/tlbb372/ios-xcode-v194.bin' }}
+      - name: Download & Extract Exported Unity Xcode Project (from GitHub Release)
         run: |
-          echo "Downloading $ZIP_URL ..."
-          curl -fL --retry 3 -o ios-xcode.zip "$ZIP_URL"
+          BASE="https://github.com/bianjie19941218-blip/tlbb-ios-build/releases/download/v3.72.194"
+          for i in 01 02 03 04 05 06; do
+            echo "Downloading ios-xcode-v194.part${i} ..."
+            curl -fL --retry 3 -o "ios-xcode-v194.part${i}" "${BASE}/ios-xcode-v194.part${i}"
+          done
+          cat ios-xcode-v194.part01 ios-xcode-v194.part02 ios-xcode-v194.part03 ios-xcode-v194.part04 ios-xcode-v194.part05 ios-xcode-v194.part06 > ios-xcode.zip
+          rm -f ios-xcode-v194.part0*
           ls -lh ios-xcode.zip
+          shasum -a 256 ios-xcode.zip
           mkdir -p xcode_proj
           unzip -q ios-xcode.zip -d xcode_proj
           ls -la xcode_proj
@@ -60,8 +55,6 @@ jobs:
             build
 
       - name: Package Standard Unsigned IPA
-        env:
-          IPA_BASE: ${{ inputs.ipa_name || 'jingdianyongheng-3.72.194-unsigned' }}
         run: |
           APP_PATH=$(find derived/Build/Products/Release-iphoneos -maxdepth 2 -name "*.app" | head -n 1)
           echo "Found app bundle: $APP_PATH"
@@ -72,12 +65,12 @@ jobs:
           rm -rf out_ipa
           mkdir -p out_ipa/Payload
           cp -R "$APP_PATH" out_ipa/Payload/
-          (cd out_ipa && zip -qry "${IPA_BASE}.ipa" Payload)
-          ls -lh "out_ipa/${IPA_BASE}.ipa"
+          (cd out_ipa && zip -qry "jingdianyongheng-3.72.194-unsigned.ipa" Payload)
+          ls -lh out_ipa/jingdianyongheng-3.72.194-unsigned.ipa
 
       - name: Upload Unsigned IPA Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.ipa_name || 'jingdianyongheng-3.72.194-unsigned' }}-ipa
+          name: jingdianyongheng-3.72.194-unsigned-ipa
           path: out_ipa/*.ipa
           retention-days: 30
