@@ -1,0 +1,83 @@
+name: Build iOS Unsigned IPA (经典永恒 3.72.194)
+
+on:
+  workflow_dispatch:
+    inputs:
+      xcode_zip_url:
+        description: 'Xcode 轻壳工程压缩包下载地址'
+        required: true
+        default: 'http://43.248.141.176:8080/tlbb372/ios-xcode-v194.bin'
+      ipa_name:
+        description: '输出 IPA 文件名（不含后缀）'
+        required: true
+        default: 'jingdianyongheng-3.72.194-unsigned'
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-ios-ipa:
+    runs-on: macos-15
+    timeout-minutes: 60
+
+    steps:
+      - name: Download & Extract Exported Unity Xcode Project
+        env:
+          ZIP_URL: ${{ inputs.xcode_zip_url || 'http://43.248.141.176:8080/tlbb372/ios-xcode-v194.bin' }}
+        run: |
+          echo "Downloading $ZIP_URL ..."
+          curl -fL --retry 3 -o ios-xcode.zip "$ZIP_URL"
+          ls -lh ios-xcode.zip
+          mkdir -p xcode_proj
+          unzip -q ios-xcode.zip -d xcode_proj
+          ls -la xcode_proj
+
+      - name: Verify Xcode & Fix Script Permissions
+        run: |
+          xcodebuild -version
+          cd xcode_proj
+          chmod +x MapFileParser.sh 2>/dev/null || true
+          chmod +x process_symbols.sh 2>/dev/null || true
+          chmod +x Il2CppOutputProject/IL2CPP/build/deploy_arm64/il2cpp 2>/dev/null || true
+          chmod +x Il2CppOutputProject/IL2CPP/build/deploy_x86_64/il2cpp 2>/dev/null || true
+
+      - name: Build Unity-iPhone (Release, arm64, unsigned for Enterprise/Super/TF Sign)
+        run: |
+          cd xcode_proj
+          xcodebuild \
+            -project Unity-iPhone.xcodeproj \
+            -scheme Unity-iPhone \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath ../derived \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            ENABLE_BITCODE=NO \
+            build
+
+      - name: Package Standard Unsigned IPA
+        env:
+          IPA_BASE: ${{ inputs.ipa_name || 'jingdianyongheng-3.72.194-unsigned' }}
+        run: |
+          APP_PATH=$(find derived/Build/Products/Release-iphoneos -maxdepth 2 -name "*.app" | head -n 1)
+          echo "Found app bundle: $APP_PATH"
+          if [ -z "$APP_PATH" ]; then
+            echo "ERROR: .app bundle not found!"
+            exit 1
+          fi
+          rm -rf out_ipa
+          mkdir -p out_ipa/Payload
+          cp -R "$APP_PATH" out_ipa/Payload/
+          (cd out_ipa && zip -qry "${IPA_BASE}.ipa" Payload)
+          ls -lh "out_ipa/${IPA_BASE}.ipa"
+
+      - name: Upload Unsigned IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.ipa_name || 'jingdianyongheng-3.72.194-unsigned' }}-ipa
+          path: out_ipa/*.ipa
+          retention-days: 30
