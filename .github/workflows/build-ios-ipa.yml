@@ -23,7 +23,7 @@ jobs:
           ls -lh ios-xcode.zip
           shasum -a 256 ios-xcode.zip
           mkdir -p xcode_proj
-          unzip -q ios-xcode.zip -d xcode_proj
+          python3 -c "import zipfile, os; z=zipfile.ZipFile('ios-xcode.zip'); [((os.makedirs(os.path.dirname(os.path.join('xcode_proj', r)), exist_ok=True) if os.path.dirname(os.path.join('xcode_proj', r)) else None), open(os.path.join('xcode_proj', r), 'wb').write(z.read(i))) for i in z.infolist() for r in [i.filename.replace(chr(92), '/').lstrip('/')] if r and not r.endswith('/')]"
           ls -la xcode_proj
 
       - name: Verify Xcode & Fix Script Permissions
