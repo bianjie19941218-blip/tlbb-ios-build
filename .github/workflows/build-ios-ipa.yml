@@ -1,4 +1,4 @@
-name: Build iOS Unsigned IPA (经典永恒 3.72.196)
+name: Build iOS Unsigned IPA (经典永恒 3.72.198)
 
 on:
   workflow_dispatch:
@@ -13,13 +13,13 @@ jobs:
     steps:
       - name: Download & Extract Exported Unity Xcode Project (from GitHub Release)
         run: |
-          BASE="https://github.com/bianjie19941218-blip/tlbb-ios-build/releases/download/v3.72.196"
+          BASE="https://github.com/bianjie19941218-blip/tlbb-ios-build/releases/download/v3.72.198"
           for i in 01 02 03 04 05; do
-            echo "Downloading ios-xcode-v196.part${i} ..."
-            curl -fL --retry 3 -o "ios-xcode-v196.part${i}" "${BASE}/ios-xcode-v196.part${i}"
+            echo "Downloading ios-xcode-v198.part${i} ..."
+            curl -fL --retry 3 -o "ios-xcode-v198.part${i}" "${BASE}/ios-xcode-v198.part${i}"
           done
-          cat ios-xcode-v196.part01 ios-xcode-v196.part02 ios-xcode-v196.part03 ios-xcode-v196.part04 ios-xcode-v196.part05 > ios-xcode.zip
-          rm -f ios-xcode-v196.part0*
+          cat ios-xcode-v198.part01 ios-xcode-v198.part02 ios-xcode-v198.part03 ios-xcode-v198.part04 ios-xcode-v198.part05 > ios-xcode.zip
+          rm -f ios-xcode-v198.part0*
           ls -lh ios-xcode.zip
           shasum -a 256 ios-xcode.zip
           mkdir -p xcode_proj
@@ -65,12 +65,12 @@ jobs:
           rm -rf out_ipa
           mkdir -p out_ipa/Payload
           cp -R "$APP_PATH" out_ipa/Payload/
-          (cd out_ipa && zip -qry "jingdianyongheng-3.72.196-unsigned.ipa" Payload)
-          ls -lh out_ipa/jingdianyongheng-3.72.196-unsigned.ipa
+          (cd out_ipa && zip -qry "jingdianyongheng-3.72.198-unsigned.ipa" Payload)
+          ls -lh out_ipa/jingdianyongheng-3.72.198-unsigned.ipa
 
       - name: Upload Unsigned IPA Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: jingdianyongheng-3.72.196-unsigned-ipa
+          name: jingdianyongheng-3.72.198-unsigned-ipa
           path: out_ipa/*.ipa
           retention-days: 30
