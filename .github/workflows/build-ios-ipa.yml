@@ -1,4 +1,4 @@
-name: Build iOS Unsigned IPA (经典永恒 3.72.194)
+name: Build iOS Unsigned IPA (经典永恒 3.72.195)
 
 on:
   workflow_dispatch:
@@ -13,13 +13,13 @@ jobs:
     steps:
       - name: Download & Extract Exported Unity Xcode Project (from GitHub Release)
         run: |
-          BASE="https://github.com/bianjie19941218-blip/tlbb-ios-build/releases/download/v3.72.194"
-          for i in 01 02 03 04 05 06; do
-            echo "Downloading ios-xcode-v194.part${i} ..."
-            curl -fL --retry 3 -o "ios-xcode-v194.part${i}" "${BASE}/ios-xcode-v194.part${i}"
+          BASE="https://github.com/bianjie19941218-blip/tlbb-ios-build/releases/download/v3.72.195"
+          for i in 01 02 03 04 05; do
+            echo "Downloading ios-xcode-v195.part${i} ..."
+            curl -fL --retry 3 -o "ios-xcode-v195.part${i}" "${BASE}/ios-xcode-v195.part${i}"
           done
-          cat ios-xcode-v194.part01 ios-xcode-v194.part02 ios-xcode-v194.part03 ios-xcode-v194.part04 ios-xcode-v194.part05 ios-xcode-v194.part06 > ios-xcode.zip
-          rm -f ios-xcode-v194.part0*
+          cat ios-xcode-v195.part01 ios-xcode-v195.part02 ios-xcode-v195.part03 ios-xcode-v195.part04 ios-xcode-v195.part05 > ios-xcode.zip
+          rm -f ios-xcode-v195.part0*
           ls -lh ios-xcode.zip
           shasum -a 256 ios-xcode.zip
           mkdir -p xcode_proj
@@ -65,12 +65,12 @@ jobs:
           rm -rf out_ipa
           mkdir -p out_ipa/Payload
           cp -R "$APP_PATH" out_ipa/Payload/
-          (cd out_ipa && zip -qry "jingdianyongheng-3.72.194-unsigned.ipa" Payload)
-          ls -lh out_ipa/jingdianyongheng-3.72.194-unsigned.ipa
+          (cd out_ipa && zip -qry "jingdianyongheng-3.72.195-unsigned.ipa" Payload)
+          ls -lh out_ipa/jingdianyongheng-3.72.195-unsigned.ipa
 
       - name: Upload Unsigned IPA Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: jingdianyongheng-3.72.194-unsigned-ipa
+          name: jingdianyongheng-3.72.195-unsigned-ipa
           path: out_ipa/*.ipa
           retention-days: 30
